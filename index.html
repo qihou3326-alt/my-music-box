@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的音乐宝 · 找歌、听歌、收藏</title>
-  <meta name="description" content="我的音乐宝：纯前端个人音乐盒。搜索、排行榜、推荐、收藏、批量管理，内置原创演示曲，也能添加你自己的本地歌曲来播放。" />
+  <meta name="description" content="我的音乐宝：搜真实歌曲在线试听，热歌榜、飙升榜、新歌榜、歌词、收藏，你的私人歌单。" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -27,25 +27,31 @@
   <main class="page">
     <section class="search-card">
       <div class="search-row">
-        <input id="searchInput" type="search" placeholder="搜歌名、歌手或风格，比如：晚风、民谣、纯音乐…" aria-label="搜索歌曲" autocomplete="off" />
+        <input id="searchInput" type="search" placeholder="搜歌名或歌手，比如：宿敌 许嵩、晴天…" aria-label="搜索歌曲" autocomplete="off" />
         <button type="button" id="searchBtn">找歌</button>
-        <label class="add-btn" for="fileInput">＋ 添加本地歌曲</label>
+        <label class="add-btn" for="fileInput">＋ 本地歌曲</label>
         <input id="fileInput" type="file" accept="audio/*" multiple hidden />
+      </div>
+      <div class="source-row" role="group" aria-label="选择音乐源">
+        <span>音乐源：</span>
+        <button type="button" class="src-btn is-active" data-source="netease">网易云音乐</button>
+        <button type="button" class="src-btn" data-source="tencent">QQ音乐</button>
+        <button type="button" class="src-btn" id="demoBtn">示例歌曲</button>
       </div>
       <div class="hot">
         <span>大家都在搜：</span>
-        <button type="button" class="chip" data-q="抖音热歌">抖音热歌</button>
-        <button type="button" class="chip" data-q="治愈">治愈</button>
-        <button type="button" class="chip" data-q="纯音乐">纯音乐</button>
-        <button type="button" class="chip" data-q="车载">车载</button>
-        <button type="button" class="chip" data-q="夜晚">夜晚</button>
-        <button type="button" class="chip" data-q="民谣">民谣</button>
+        <button type="button" class="chip" data-q="周杰伦">周杰伦</button>
+        <button type="button" class="chip" data-q="许嵩">许嵩</button>
+        <button type="button" class="chip" data-q="林俊杰">林俊杰</button>
+        <button type="button" class="chip" data-q="邓紫棋">邓紫棋</button>
+        <button type="button" class="chip" data-q="陈奕迅">陈奕迅</button>
+        <button type="button" class="chip" data-q="薛之谦">薛之谦</button>
       </div>
-      <p class="tip">内置的 6 首是原创演示曲（浏览器直接合成演奏，不用下载）；点“添加本地歌曲”，可以把你手机 / 电脑里已有的音频加进来搜和播，只保留在本次打开的页面里，不会上传。</p>
+      <p class="tip">已接入真实音乐源：搜歌名或歌手就能在线试听，推荐 / 排行榜 / 最近更新是实时榜单。个别歌曲因版权或 VIP 可能暂时播不了，换个音乐源试试。示例歌曲是内置原创演示曲，断网也能播。</p>
     </section>
 
     <section class="toolbar">
-      <h2 id="listTitle">推荐</h2>
+      <h2 id="listTitle">推荐 · 热歌榜</h2>
       <div class="toolbar-actions">
         <button type="button" id="batchBtn">批量管理</button>
         <button type="button" id="shuffleBtn">随机播放</button>
@@ -59,19 +65,27 @@
       <button type="button" id="batchCancel">取消</button>
     </div>
 
+    <p id="loadingMsg" class="empty" hidden>正在加载歌曲…</p>
     <ul id="trackList" class="track-list" aria-live="polite"></ul>
-    <p id="emptyMsg" class="empty" hidden>没有找到匹配的歌曲，换个关键词试试，或点右上角添加本地歌曲。</p>
+    <p id="emptyMsg" class="empty" hidden>没有找到歌曲，换个关键词或换个音乐源试试。</p>
+
+    <section class="lyric-card" id="lyricCard" hidden>
+      <h3>歌词</h3>
+      <div id="lyricBox" class="lyric-box"></div>
+    </section>
 
     <section class="boards">
       <div class="board">
-        <h3>本周搜索榜 <span>关键词排名</span></h3>
+        <h3>热门搜索 <span>点一下直接搜</span></h3>
         <ol id="searchBoard"></ol>
       </div>
       <div class="board">
-        <h3>本周播放榜 <span>播放量排名</span></h3>
+        <h3>我的播放榜 <span>按你听的次数排</span></h3>
         <ol id="playBoard"></ol>
       </div>
     </section>
+
+    <p class="foot-note">音乐数据来自公开接口（Meting），仅供学习试听，版权归原平台与权利人所有；本站不提供下载。</p>
   </main>
 
   <footer class="player" id="playerBar">
@@ -79,7 +93,7 @@
       <div class="cover" id="nowCover">♪</div>
       <div class="now-meta">
         <p class="now-title" id="nowTitle">还没播放 · 点一首歌开始</p>
-        <p class="now-artist" id="nowArtist">内置演示曲可直接播</p>
+        <p class="now-artist" id="nowArtist">搜一首歌，或点推荐里的歌曲</p>
       </div>
       <button type="button" class="heart" id="nowFav" aria-label="收藏当前歌曲">♡</button>
     </div>
@@ -88,13 +102,17 @@
       <button type="button" id="playBtn" class="play" aria-label="播放或暂停">▶</button>
       <button type="button" id="nextBtn" aria-label="下一首">⏭</button>
       <button type="button" id="modeBtn" aria-label="播放模式">顺序</button>
+      <button type="button" id="lyricBtn" aria-label="显示歌词">词</button>
     </div>
     <div class="progress-wrap">
       <span id="curTime">00:00</span>
       <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="播放进度" />
       <span id="durTime">00:00</span>
+      <input id="volume" type="range" min="0" max="100" value="90" aria-label="音量" title="音量" />
     </div>
   </footer>
+
+  <div id="toast" class="toast" hidden></div>
 
   <script src="js/main.js"></script>
 </body>
