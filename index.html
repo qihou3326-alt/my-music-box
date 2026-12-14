@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的音乐宝 · 找歌、听歌、收藏</title>
+  <meta name="description" content="我的音乐宝：纯前端个人音乐盒。搜索、排行榜、推荐、收藏、批量管理，内置原创演示曲，也能添加你自己的本地歌曲来播放。" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">♪</span>
+      <div>
+        <h1>我的音乐宝</h1>
+        <p>找歌就用我的音乐宝 · 你的私人歌单</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <button type="button" class="nav-btn is-active" data-view="recommend">推荐</button>
+      <button type="button" class="nav-btn" data-view="rank">排行榜</button>
+      <button type="button" class="nav-btn" data-view="recent">最近更新</button>
+      <button type="button" class="nav-btn" data-view="fav">我的收藏</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="search-card">
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="搜歌名、歌手或风格，比如：晚风、民谣、纯音乐…" aria-label="搜索歌曲" autocomplete="off" />
+        <button type="button" id="searchBtn">找歌</button>
+        <label class="add-btn" for="fileInput">＋ 添加本地歌曲</label>
+        <input id="fileInput" type="file" accept="audio/*" multiple hidden />
+      </div>
+      <div class="hot">
+        <span>大家都在搜：</span>
+        <button type="button" class="chip" data-q="抖音热歌">抖音热歌</button>
+        <button type="button" class="chip" data-q="治愈">治愈</button>
+        <button type="button" class="chip" data-q="纯音乐">纯音乐</button>
+        <button type="button" class="chip" data-q="车载">车载</button>
+        <button type="button" class="chip" data-q="夜晚">夜晚</button>
+        <button type="button" class="chip" data-q="民谣">民谣</button>
+      </div>
+      <p class="tip">内置的 6 首是原创演示曲（浏览器直接合成演奏，不用下载）；点“添加本地歌曲”，可以把你手机 / 电脑里已有的音频加进来搜和播，只保留在本次打开的页面里，不会上传。</p>
+    </section>
+
+    <section class="toolbar">
+      <h2 id="listTitle">推荐</h2>
+      <div class="toolbar-actions">
+        <button type="button" id="batchBtn">批量管理</button>
+        <button type="button" id="shuffleBtn">随机播放</button>
+      </div>
+    </section>
+
+    <div id="batchBar" class="batch-bar" hidden>
+      <span id="batchCount">已选 0 首</span>
+      <button type="button" id="batchFav">收藏选中</button>
+      <button type="button" id="batchExport">导出歌单 (.m3u)</button>
+      <button type="button" id="batchCancel">取消</button>
+    </div>
+
+    <ul id="trackList" class="track-list" aria-live="polite"></ul>
+    <p id="emptyMsg" class="empty" hidden>没有找到匹配的歌曲，换个关键词试试，或点右上角添加本地歌曲。</p>
+
+    <section class="boards">
+      <div class="board">
+        <h3>本周搜索榜 <span>关键词排名</span></h3>
+        <ol id="searchBoard"></ol>
+      </div>
+      <div class="board">
+        <h3>本周播放榜 <span>播放量排名</span></h3>
+        <ol id="playBoard"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="player" id="playerBar">
+    <div class="now">
+      <div class="cover" id="nowCover">♪</div>
+      <div class="now-meta">
+        <p class="now-title" id="nowTitle">还没播放 · 点一首歌开始</p>
+        <p class="now-artist" id="nowArtist">内置演示曲可直接播</p>
+      </div>
+      <button type="button" class="heart" id="nowFav" aria-label="收藏当前歌曲">♡</button>
+    </div>
+    <div class="controls">
+      <button type="button" id="prevBtn" aria-label="上一首">⏮</button>
+      <button type="button" id="playBtn" class="play" aria-label="播放或暂停">▶</button>
+      <button type="button" id="nextBtn" aria-label="下一首">⏭</button>
+      <button type="button" id="modeBtn" aria-label="播放模式">顺序</button>
+    </div>
+    <div class="progress-wrap">
+      <span id="curTime">00:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="播放进度" />
+      <span id="durTime">00:00</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
