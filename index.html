@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的音乐宝 · 找歌、听歌、收藏</title>
   <meta name="description" content="我的音乐宝：搜真实歌曲在线试听，热歌榜、飙升榜、新歌榜、歌词、收藏，你的私人歌单。" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -35,7 +35,7 @@
       <div class="source-row" role="group" aria-label="选择音乐源">
         <span>音乐源：</span>
         <button type="button" class="src-btn is-active" data-source="netease">网易云音乐</button>
-        <button type="button" class="src-btn" data-source="tencent">QQ音乐</button>
+        <button type="button" class="src-btn" data-source="kuwo">酷我音乐</button>
         <button type="button" class="src-btn" id="demoBtn">示例歌曲</button>
       </div>
       <div class="hot">
@@ -47,7 +47,7 @@
         <button type="button" class="chip" data-q="陈奕迅">陈奕迅</button>
         <button type="button" class="chip" data-q="薛之谦">薛之谦</button>
       </div>
-      <p class="tip">已接入真实音乐源：搜歌名或歌手就能在线试听，推荐 / 排行榜 / 最近更新是实时榜单。个别歌曲因版权或 VIP 可能暂时播不了，换个音乐源试试。示例歌曲是内置原创演示曲，断网也能播。</p>
+      <p class="tip">已接入真实音乐源（网易云 + 酷我，多接口自动切换）：搜歌名或歌手就能在线试听，推荐 / 排行榜 / 最近更新是实时榜单。个别歌曲因版权或 VIP 可能暂时播不了，换个音乐源试试。</p>
     </section>
 
     <section class="toolbar">
@@ -68,6 +68,7 @@
     <p id="loadingMsg" class="empty" hidden>正在加载歌曲…</p>
     <ul id="trackList" class="track-list" aria-live="polite"></ul>
     <p id="emptyMsg" class="empty" hidden>没有找到歌曲，换个关键词或换个音乐源试试。</p>
+    <div id="errorMsg" class="error-box" hidden><p id="errorText"></p><button type="button" id="retryBtn">重试</button></div>
 
     <section class="lyric-card" id="lyricCard" hidden>
       <h3>歌词</h3>
@@ -85,7 +86,7 @@
       </div>
     </section>
 
-    <p class="foot-note">音乐数据来自公开接口（Meting），仅供学习试听，版权归原平台与权利人所有；本站不提供下载。</p>
+    <p class="foot-note">音乐数据来自公开接口，仅供学习试听，版权归原平台与权利人所有；本站不提供下载。</p>
   </main>
 
   <footer class="player" id="playerBar">
@@ -114,6 +115,6 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

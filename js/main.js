@@ -9,13 +9,16 @@
   var listEl = $("trackList"), searchInput = $("searchInput"), listTitle = $("listTitle");
   var emptyMsg = $("emptyMsg"), loadingMsg = $("loadingMsg");
 
-  var SOURCE_NAMES = { netease: "网易云", tencent: "QQ音乐" };
+  var SOURCE_NAMES = { netease: "网易云", kuwo: "酷我", tencent: "QQ音乐" };
   var CHARTS = {
     recommend: { id: "3778678", title: "推荐 · 热歌榜" },
     rank: { id: "19723756", title: "排行榜 · 飙升榜" },
     recent: { id: "3779629", title: "最近更新 · 新歌榜" }
   };
   var HOT_SEARCH = ["周杰伦", "许嵩", "林俊杰", "邓紫棋", "陈奕迅", "薛之谦", "毛不易", "李荣浩"];
+
+  // 榜单快照（2026-12-14 抓取，接口连不上时兜底，播放走网易云公开外链）
+  var CHART_SNAPSHOT = {"recommend": [["2163210456", "两 难", "加木"], ["287398", "我不难过", "孙燕姿"], ["1973665667", "海屿你", "马也_Crabbit"], ["2741144144", "99", "TizzyT"], ["2041026502", "愿与愁", "林俊杰"], ["1842728629", "如果呢", "郑润泽"], ["2729390570", "伞", "江辰"], ["167691", "天龙八部之宿敌", "许嵩"], ["3462903358", "成全", "江辰"], ["1456890009", "罗生门（Follow）", "梨冻紧 / Wiz_H张子豪"], ["2600493765", "恋人", "李荣浩"], ["3382908505", "玻璃", "Gareth.T"], ["1303464858", "于是", "郑润泽"], ["1379918404", "time machine (feat. aren park)", "mj apanay / aren park"], ["1827600686", "还是会想你", "林达浪 / h3R3"], ["287063", "我怀念的", "孙燕姿"], ["1851652156", "忘不掉的你", "h3R3"], ["2755710644", "左转灯 (1000 Times +1)", "派伟俊 / mac ova seas"], ["3448039922", "茉茉", "Nzwin 黄跃成"], ["3333988321", "一半一半", "Top Barry / INDEcompany"], ["215382", "雨过后的风景", "Dizzy Dizzo (蔡诗芸)"], ["1334270252", "谢谢一辈子", "成龙"], ["1918576268", "红", "罗言"], ["3399839173", "甲乙丙丁 (你我怎么两清)", "李佳薇"], ["2652647276", "我好想你 (苏打绿版)", "苏打绿"], ["273114", "失眠", "Suki刘舒妤"], ["2097443876", "碎碎念", "队长"], ["2018733994", "遐想", "郑润泽"], ["108493", "我还想她", "林俊杰"], ["3342319503", "明知故犯", "Max李玄"]], "rank": [["3468308985", "过渡期", "Top Barry / 小宇-宋念宇"], ["3472155643", "Jessica Alba", "CashTrippy / WizTheMC"], ["2021379728", "乐园", "沧桑Cang333 / 虎皮蛋 / 曲甲"], ["2729390570", "伞", "江辰"], ["2074440239", "主 动", "加木"], ["3458521329", "Ash Emir（G House）", "G Anderson"], ["3468913157", "把烦恼带走", "ZT"], ["3470785156", "反派", "江辰"], ["108493", "我还想她", "林俊杰"], ["3467514981", "Forget", "FinalSay"], ["3431507589", "Faded Echo", "Warm Bear"], ["3468839725", "我说想见你", "Fozik佛子克"], ["3460136668", "二十几", "L13"], ["209400", "小步舞曲", "陈绮贞"], ["34743154", "Undress Rehearsal", "Timeflies"], ["169185", "认真的雪", "薛之谦"], ["2658049201", "ME JALO", "Fuerza Regida / Grupo Frontera"], ["3472060612", "哭了 (live)", "刘耀文 / 孙盛希"], ["3469842631", "幻恋", "极品贵女彐"], ["3468800776", "Feeling", "BUTON"], ["2161991028", "江南雪", "礼越"], ["3471220767", "这是折磨 (Live)", "周深"], ["2041026502", "愿与愁", "林俊杰"], ["3471793355", "2027", "凯瑟喵"], ["254037", "爱久见人心", "梁静茹"], ["1500379460", "潜伏期", "孙盛希"], ["3470428157", "落单恋人", "冰城之子Moyu"], ["3454354101", "LUX LOOP", "TOXICE"], ["1908081426", "心，逃，亡", "Capper / TozziyTheHellBoy"], ["3332405583", "想和你结婚圣诞夜里", "KWOK"]], "recent": [["3462903358", "成全", "江辰"], ["3469027121", "我不难过", "李荣浩"], ["3460493895", "冬天又来临", "罗言"], ["3468308985", "过渡期", "Top Barry / 小宇-宋念宇"], ["3469221917", "10000小时", "TizzyT"], ["3463348970", "25°C", "万妮达Vinida Weng"], ["3461001565", "慌啥子嘛", "赵本山"], ["3465201773", "心动一半", "Gareth.T"], ["3472148206", "差点忘记", "卡力老虎 / Vansdaddy"], ["3463691189", "Pale Moonlight", "宋骏宇 / S1ent"], ["3470785156", "反派", "江辰"], ["3469842631", "幻恋", "极品贵女彐"], ["3469151660", "好不容易 (live)", "毛不易 / 曾沛慈"], ["3464770835", "白日梦醒", "周太初"], ["3463698206", "走你", "肖白_"], ["3468913157", "把烦恼带走", "ZT"], ["3463213367", "污点证人 (Live)", "薛之谦"], ["3461036786", "1000 winters", "小北LinY"], ["3471602054", "My Only Vice (feat. The Weeknd)", "Justice / The Weeknd / Grand Theft Auto VI"], ["3461965046", "情绪河流", "金石"], ["3458373098", "无中生有 Ex Nihilo", "HOYO-MiX / 當山みれい"], ["3464793285", "Alegria (Deep House)", "Black"], ["3462115230", "Light the night（点亮夜晚）", "小恐龙"], ["3467756677", "Love is Blind (Feat. Jung Kook of BTS)", "Code Kunst / Jung Kook"], ["3472155643", "Jessica Alba", "CashTrippy / WizTheMC"], ["3461007770", "回到你身边 (不插电)", "h3R3"], ["3460996188", "day after day", "Venoflame"], ["3462645337", "落幕曲", "银河小鱼"], ["3462918937", "这个冬天慢点冷吧", "Zzh / 李毅恩Lye"], ["3471220767", "这是折磨 (Live)", "周深"]]};
 
   // ---- 原创示例曲（离线回退） ----
   var DEMO = [
@@ -61,7 +64,7 @@
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function snapshot(t) {
     return { id: t.id, kind: t.kind, title: t.title, artist: t.artist, album: t.album || "",
-             source: t.source || "", songId: t.songId || "", url: t.url || "", pic: t.pic || "", lrc: t.lrc || "", hue: t.hue || 210 };
+             source: t.source || "", songId: t.songId || "", url: t.url || "", pic: t.pic || "", lrc: t.lrc || "", altUrl: t.altUrl || "", hue: t.hue || 210 };
   }
   function fmt(s) { if (!isFinite(s) || s <= 0) return "00:00"; var m = Math.floor(s / 60), ss = Math.floor(s % 60); return (m < 10 ? "0" : "") + m + ":" + (ss < 10 ? "0" : "") + ss; }
   function toast(msg) {
@@ -70,15 +73,56 @@
   }
   function https(u) { return (u || "").replace(/^http:\/\//, "https://"); }
 
-  // ---- 接口 ----
+  // ---- 接口（多传输竞速，适配国内网络） ----
+  // 网易云：meting.sdcom.top / 163.hyc.moe / api.i-meto.com / api.qijieya.cn 四个 CORS 接口竞速；
+  // 酷我：search.kuwo.cn 官方 JSONP（国内域名，无需 CORS），播放走 antiserver.kuwo.cn 302 直链；
+  // 网易云播放失败时回退 music.163.com 公开外链 outer/url。
+  var TIMEOUT = 6000;
   function fetchJSON(url) {
-    return fetch(url, { headers: { "Accept": "application/json" } }).then(function (r) {
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT) : null;
+    return fetch(url, { headers: { "Accept": "application/json" }, signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+      if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
+    }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  var jsonpSeq = 0;
+  function jsonp(url) {
+    return new Promise(function (resolve, reject) {
+      var cb = "__mmb_cb" + (++jsonpSeq) + "_" + Date.now();
+      var script = document.createElement("script");
+      var done = false;
+      var timer = setTimeout(function () { finish(new Error("timeout")); }, TIMEOUT);
+      function finish(err, data) {
+        if (done) return; done = true; clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) reject(err); else resolve(data);
+      }
+      window[cb] = function (data) { finish(null, data); };
+      script.onerror = function () { finish(new Error("script error")); };
+      script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + cb;
+      document.head.appendChild(script);
+    });
+  }
+  // 竞速：第一个返回非空数组的胜出；全部返回空 => 空结果；全部失败 => 网络错误
+  function raceLists(promises) {
+    return new Promise(function (resolve, reject) {
+      var pending = promises.length, sawEmpty = false;
+      if (!pending) { reject(new Error("network")); return; }
+      promises.forEach(function (p) {
+        p.then(function (list) {
+          if (list && list.length) { resolve(list); return; }
+          sawEmpty = true;
+          if (--pending === 0) resolve([]);
+        }).catch(function () {
+          if (--pending === 0) { if (sawEmpty) resolve([]); else reject(new Error("network")); }
+        });
+      });
     });
   }
   function normalize(item, src) {
-    // 兼容两种字段：{name,artist,album,url,pic,lrc} 与 {title,author,url,pic,lrc}
     var title = item.name || item.title || "";
     var artist = item.artist || item.author || "";
     var url = https(item.url || "");
@@ -88,42 +132,83 @@
       id: src + ":" + songId, kind: "online", source: src, songId: songId,
       title: title, artist: artist, album: item.album || "",
       url: url, pic: https(item.pic || ""), lrc: https(item.lrc || ""),
+      altUrl: src === "netease" && /^\d+$/.test(songId) ? "https://music.163.com/song/media/outer/url?id=" + songId + ".mp3" : "",
       hue: Math.abs(hashCode(title + artist)) % 360
     };
     registry[t.id] = t;
     return t;
   }
   function hashCode(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h << 5) - h + s.charCodeAt(i); return h; }
-
-  function apiSearch(keyword, src) {
-    var primary = "https://163.hyc.moe/?server=" + src + "&type=search&id=0&keyword=" + encodeURIComponent(keyword);
-    var fallback = "https://api.i-meto.com/meting/api?server=" + src + "&type=search&id=" + encodeURIComponent(keyword);
-    return fetchJSON(primary).then(function (j) {
-      if (!Array.isArray(j) || !j.length) throw new Error("empty");
-      return j.map(function (it) { return normalize(it, src); });
-    }).catch(function () {
-      return fetchJSON(fallback).then(function (j) {
-        if (!Array.isArray(j)) throw new Error("bad");
-        return j.map(function (it) { return normalize(it, src); });
-      });
+  function metingList(url, src, limit) {
+    return fetchJSON(url).then(function (j) {
+      if (!Array.isArray(j)) throw new Error("bad");
+      return j.filter(function (it) { return it && (it.title || it.name); })
+              .slice(0, limit || 50).map(function (it) { return normalize(it, src); });
     });
   }
-  function apiChart(playlistId) {
-    var primary = "https://163.hyc.moe/?server=netease&type=playlist&id=" + playlistId;
-    var fallback = "https://api.injahow.cn/meting/?server=netease&type=playlist&id=" + playlistId;
-    return fetchJSON(primary).then(function (j) {
-      if (!Array.isArray(j) || !j.length) throw new Error("empty");
-      return j.slice(0, 60).map(function (it) { return normalize(it, "netease"); });
-    }).catch(function () {
-      return fetchJSON(fallback).then(function (j) {
-        if (!Array.isArray(j)) throw new Error("bad");
-        return j.slice(0, 60).map(function (it) { return normalize(it, "netease"); });
-      });
+  function kuwoSearch(keyword) {
+    var url = "https://search.kuwo.cn/r.s?all=" + encodeURIComponent(keyword) +
+      "&ft=music&itemset=web_2013&client=kt&pn=0&rn=30&rformat=json&encoding=utf8";
+    return jsonp(url).then(function (j) {
+      var list = (j && j.abslist) || [];
+      return list.map(function (it) {
+        var rid = it.MUSICRID || "";
+        var title = (it.SONGNAME || it.NAME || "").replace(/&nbsp;/g, " ");
+        var artist = (it.ARTIST || "").replace(/&nbsp;/g, " ");
+        var t = {
+          id: "kuwo:" + rid, kind: "online", source: "kuwo", songId: rid,
+          title: title, artist: artist, album: it.ALBUM || "",
+          url: "https://antiserver.kuwo.cn/anti.s?useless=/resource/&format=mp3&rid=" + rid + "&response=res&type=convert_url",
+          pic: it.web_albumpic_short ? "https://img1.kuwo.cn/star/albumcover/" + it.web_albumpic_short : "",
+          lrc: "", altUrl: "",
+          hue: Math.abs(hashCode(title + artist)) % 360
+        };
+        registry[t.id] = t;
+        return t;
+      }).filter(function (t) { return t.title && t.songId; });
     });
+  }
+  function apiSearch(keyword, src) {
+    var kw = encodeURIComponent(keyword);
+    if (src === "kuwo") {
+      return raceLists([
+        kuwoSearch(keyword),
+        metingList("https://163.hyc.moe/?server=kuwo&type=search&id=0&keyword=" + kw, "kuwo")
+      ]);
+    }
+    return raceLists([
+      metingList("https://meting.sdcom.top/api?server=netease&type=search&id=" + kw, "netease"),
+      metingList("https://163.hyc.moe/?server=netease&type=search&id=0&keyword=" + kw, "netease"),
+      metingList("https://api.i-meto.com/meting/api?server=netease&type=search&id=" + kw, "netease"),
+      metingList("https://api.qijieya.cn/meting/?server=netease&type=search&id=" + kw, "netease")
+    ]);
+  }
+  function snapshotList(view) {
+    return (CHART_SNAPSHOT[view] || []).map(function (row) {
+      var t = {
+        id: "netease:" + row[0], kind: "online", source: "netease", songId: row[0],
+        title: row[1], artist: row[2], album: "",
+        url: "https://music.163.com/song/media/outer/url?id=" + row[0] + ".mp3",
+        pic: "", lrc: "", altUrl: "",
+        hue: Math.abs(hashCode(row[1] + row[2])) % 360
+      };
+      registry[t.id] = t;
+      return t;
+    });
+  }
+  function apiChart(view) {
+    var id = CHARTS[view].id;
+    return raceLists([
+      metingList("https://meting.sdcom.top/api?server=netease&type=playlist&id=" + id, "netease", 60),
+      metingList("https://api.injahow.cn/meting/?server=netease&type=playlist&id=" + id, "netease", 60),
+      metingList("https://163.hyc.moe/?server=netease&type=playlist&id=" + id, "netease", 60)
+    ]);
   }
 
   // ---- 列表加载 ----
   function setLoading(on) { loadingMsg.hidden = !on; if (on) emptyMsg.hidden = true; }
+  function showError(msg) { var e = $("errorMsg"); $("errorText").textContent = msg; e.hidden = false; }
+  function hideError() { $("errorMsg").hidden = true; }
   function showList(title, list) {
     listTitle.textContent = title;
     currentList = list;
@@ -138,13 +223,15 @@
     var chart = CHARTS[v]; if (!chart) return;
     var seq = ++reqSeq;
     listTitle.textContent = chart.title; setLoading(true); listEl.innerHTML = "";
-    apiChart(chart.id).then(function (list) {
+    hideError();
+    apiChart(v).then(function (list) {
       if (seq !== reqSeq) return;
+      if (!list.length) throw new Error("empty");
       showList(chart.title, list);
     }).catch(function () {
       if (seq !== reqSeq) return;
-      toast("音乐源连接失败，已切换示例歌曲");
-      view = "demo"; showList("示例歌曲 · 原创演示", DEMO.slice());
+      toast("榜单接口连不上，先看 12月14日 的榜单快照");
+      showList(chart.title + "（12月14日快照）", snapshotList(v));
     });
   }
   function doSearch() {
@@ -155,14 +242,14 @@
     var seq = ++reqSeq;
     listTitle.textContent = "搜索「" + q + "」· " + SOURCE_NAMES[source];
     setLoading(true); listEl.innerHTML = "";
+    hideError();
     apiSearch(q, source).then(function (list) {
       if (seq !== reqSeq) return;
       showList("搜索「" + q + "」· " + SOURCE_NAMES[source] + "（" + list.length + " 首）", list);
-      if (!list.length) toast("没搜到，换个关键词或音乐源试试");
     }).catch(function () {
       if (seq !== reqSeq) return;
-      toast("音乐源连接失败，已切换示例歌曲");
-      view = "demo"; showList("示例歌曲 · 原创演示", DEMO.slice());
+      setLoading(false); currentList = []; renderList();
+      showError("音乐源连不上（网络问题），不是没搜到歌。检查网络后重试，或切换到酷我音乐源。");
     });
   }
 
@@ -273,7 +360,14 @@
   }
   audio.addEventListener("ended", function () { stepTrack(1, true); });
   audio.addEventListener("error", function () {
-    if (currentId && registry[currentId] && registry[currentId].kind === "online") toast("该歌曲暂无可播放音源，换一首或换个音乐源");
+    var t = currentId && registry[currentId];
+    if (!t || t.kind !== "online") return;
+    if (t.altUrl && audio.src !== t.altUrl) {
+      audio.src = t.altUrl;
+      var p = audio.play(); if (p) p.catch(function () {});
+      return;
+    }
+    toast("该歌曲暂无可播放音源（可能需 VIP），换一首或换个音乐源");
   });
   audio.addEventListener("loadedmetadata", function () { $("durTime").textContent = fmt(audio.duration); });
   audio.addEventListener("timeupdate", tickProgress);
@@ -393,6 +487,7 @@
   });
   $("demoBtn").addEventListener("click", function () { loadView("demo"); });
   $("searchBtn").addEventListener("click", doSearch);
+  $("retryBtn").addEventListener("click", function () { if (view === "search") doSearch(); else loadView(view); });
   searchInput.addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
   var debounce = null;
   searchInput.addEventListener("input", function () {
