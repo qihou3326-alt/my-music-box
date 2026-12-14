@@ -173,3 +173,5 @@ button { font-family: inherit; cursor: pointer; }
 
 .error-box { text-align:center; padding:24px 16px; color:var(--muted); }
 .error-box button { margin-top:10px; border:1px solid var(--accent); color:#fff; background:var(--accent); border-radius:999px; padding:8px 22px; font-size:14px; }
+
+.badge.vip{background:#f5c542;color:#5a3d00;font-weight:700;margin-left:4px}

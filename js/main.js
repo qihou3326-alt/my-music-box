@@ -9,7 +9,7 @@
   var listEl = $("trackList"), searchInput = $("searchInput"), listTitle = $("listTitle");
   var emptyMsg = $("emptyMsg"), loadingMsg = $("loadingMsg");
 
-  var SOURCE_NAMES = { netease: "网易云", kuwo: "酷我", tencent: "QQ音乐" };
+  var SOURCE_NAMES = { all: "全部", netease: "网易云", kuwo: "酷我", tencent: "QQ音乐" };
   var CHARTS = {
     recommend: { id: "3778678", title: "推荐 · 热歌榜" },
     rank: { id: "19723756", title: "排行榜 · 飙升榜" },
@@ -39,7 +39,7 @@
   var registry = {};            // id -> track（所有见过的歌）
   DEMO.forEach(function (t) { registry[t.id] = t; });
   var view = "recommend";       // recommend/rank/recent/fav/search/demo
-  var source = "netease";
+  var source = "all";
   var currentList = [];         // 当前列表（播放队列）
   var batchMode = false, selected = {};
   var favs = loadJSON("mmb_favs_v2", null);
@@ -64,7 +64,8 @@
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function snapshot(t) {
     return { id: t.id, kind: t.kind, title: t.title, artist: t.artist, album: t.album || "",
-             source: t.source || "", songId: t.songId || "", url: t.url || "", pic: t.pic || "", lrc: t.lrc || "", altUrl: t.altUrl || "", hue: t.hue || 210 };
+             source: t.source || "", songId: t.songId || "", url: t.url || "", pic: t.pic || "", lrc: t.lrc || "", altUrl: t.altUrl || "", vip: !!t.vip,
+             alt: t.alt ? snapshot(t.alt) : null, hue: t.hue || 210 };
   }
   function fmt(s) { if (!isFinite(s) || s <= 0) return "00:00"; var m = Math.floor(s / 60), ss = Math.floor(s % 60); return (m < 10 ? "0" : "") + m + ":" + (ss < 10 ? "0" : "") + ss; }
   function toast(msg) {
@@ -88,7 +89,7 @@
     }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   var jsonpSeq = 0;
-  function jsonp(url) {
+  function jsonp(url, charset) {
     return new Promise(function (resolve, reject) {
       var cb = "__mmb_cb" + (++jsonpSeq) + "_" + Date.now();
       var script = document.createElement("script");
@@ -102,6 +103,7 @@
       }
       window[cb] = function (data) { finish(null, data); };
       script.onerror = function () { finish(new Error("script error")); };
+      if (charset) script.charset = charset;
       script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + cb;
       document.head.appendChild(script);
     });
@@ -133,6 +135,7 @@
       title: title, artist: artist, album: item.album || "",
       url: url, pic: https(item.pic || ""), lrc: https(item.lrc || ""),
       altUrl: src === "netease" && /^\d+$/.test(songId) ? "https://music.163.com/song/media/outer/url?id=" + songId + ".mp3" : "",
+      vip: !!(item.fee > 0 || item.pay || item.vip || item.privilege),
       hue: Math.abs(hashCode(title + artist)) % 360
     };
     registry[t.id] = t;
@@ -146,10 +149,10 @@
               .slice(0, limit || 50).map(function (it) { return normalize(it, src); });
     });
   }
-  function kuwoSearch(keyword) {
+  function kuwoSearch(keyword, charset) {
     var url = "https://search.kuwo.cn/r.s?all=" + encodeURIComponent(keyword) +
       "&ft=music&itemset=web_2013&client=kt&pn=0&rn=30&rformat=json&encoding=utf8";
-    return jsonp(url).then(function (j) {
+    return jsonp(url, charset).then(function (j) {
       var list = (j && j.abslist) || [];
       return list.map(function (it) {
         var rid = it.MUSICRID || "";
@@ -160,7 +163,7 @@
           title: title, artist: artist, album: it.ALBUM || "",
           url: "https://antiserver.kuwo.cn/anti.s?useless=/resource/&format=mp3&rid=" + rid + "&response=res&type=convert_url",
           pic: it.web_albumpic_short ? "https://img1.kuwo.cn/star/albumcover/" + it.web_albumpic_short : "",
-          lrc: "", altUrl: "",
+          lrc: "", altUrl: "", vip: it.COPYRIGHT === "1" || it.pay === "1",
           hue: Math.abs(hashCode(title + artist)) % 360
         };
         registry[t.id] = t;
@@ -171,9 +174,11 @@
   function apiSearch(keyword, src) {
     var kw = encodeURIComponent(keyword);
     if (src === "kuwo") {
+      // 官方 JSONP 双 charset 竞速（部分手机浏览器对脚本编码敏感）；
+      // Meting 酷我接口实测均不可用（sdcom 返回 undefined / 163 不支持 / injahow unknown type / qijieya 空），不纳入。
       return raceLists([
         kuwoSearch(keyword),
-        metingList("https://163.hyc.moe/?server=kuwo&type=search&id=0&keyword=" + kw, "kuwo")
+        kuwoSearch(keyword, "gb2312")
       ]);
     }
     return raceLists([
@@ -182,6 +187,40 @@
       metingList("https://api.i-meto.com/meting/api?server=netease&type=search&id=" + kw, "netease"),
       metingList("https://api.qijieya.cn/meting/?server=netease&type=search&id=" + kw, "netease")
     ]);
+  }
+  function normKey(title, artist) {
+    var norm = function (x) {
+      return String(x || "").toLowerCase()
+        .replace(/\(live\)|\[live\]|现场版|伴奏|dj版/g, "")
+        .replace(/[\s·・,，.。!！?？'"“”‘’()（）\[\]【】\-—_~～:：;；/\\|]/g, "");
+    };
+    var firstArtist = String(artist || "").split(/[/、,&+]/)[0];
+    return norm(title) + "|" + norm(firstArtist);
+  }
+  function dedupeMerge(lists) {
+    var map = {}, out = [];
+    lists.forEach(function (list) {
+      (list || []).forEach(function (t) {
+        var k = normKey(t.title, t.artist);
+        if (!map[k]) { map[k] = t; out.push(t); }
+        else if (map[k].source !== t.source && !map[k].alt) { map[k].alt = t; registry[t.id] = t; }
+      });
+    });
+    return out;
+  }
+  // 合并搜索：双源同时查，一源失败另一源照常显示；两源都失败才报错
+  function apiSearchMerged(keyword) {
+    var jobs = ["netease", "kuwo"].map(function (src) {
+      return apiSearch(keyword, src).then(
+        function (list) { return { src: src, list: list, ok: true }; },
+        function () { return { src: src, list: [], ok: false }; });
+    });
+    return Promise.all(jobs).then(function (res) {
+      var anyOk = res.some(function (r) { return r.ok; });
+      var merged = dedupeMerge(res.map(function (r) { return r.list; }));
+      if (!anyOk) throw new Error("network");
+      return merged;
+    });
   }
   function snapshotList(view) {
     return (CHART_SNAPSHOT[view] || []).map(function (row) {
@@ -243,13 +282,14 @@
     listTitle.textContent = "搜索「" + q + "」· " + SOURCE_NAMES[source];
     setLoading(true); listEl.innerHTML = "";
     hideError();
-    apiSearch(q, source).then(function (list) {
+    var job = source === "all" ? apiSearchMerged(q) : apiSearch(q, source);
+    job.then(function (list) {
       if (seq !== reqSeq) return;
       showList("搜索「" + q + "」· " + SOURCE_NAMES[source] + "（" + list.length + " 首）", list);
     }).catch(function () {
       if (seq !== reqSeq) return;
       setLoading(false); currentList = []; renderList();
-      showError("音乐源连不上（网络问题），不是没搜到歌。检查网络后重试，或切换到酷我音乐源。");
+      showError("音乐源连不上（网络问题），不是没搜到歌。检查网络后点重试。");
     });
   }
 
@@ -315,7 +355,9 @@
   }
   function updateFavBtn() { $("nowFav").textContent = currentId && favs[currentId] ? "♥" : "♡"; }
   function stopAll() { stopSynth(); try { audio.pause(); } catch (e) {} isPlaying = false; }
-  function playTrack(id, fromSec) {
+  var playAttempt = 0, currentOpts = {};
+  function playTrack(id, fromSec, opts) {
+    opts = opts || {}; currentOpts = opts;
     var t = registry[id]; if (!t) return;
     stopAll();
     currentId = id;
@@ -327,10 +369,15 @@
       $("durTime").textContent = fmt(demoDuration(t));
       isPlaying = true; $("playBtn").textContent = "⏸";
     } else {
+      var attempt = ++playAttempt;
       audio.src = t.url;
       audio.volume = $("volume").value / 100;
       var p = audio.play();
-      if (p) p.catch(function () { toast("该歌曲暂无可播放音源，换一首或换个音乐源"); });
+      if (p) p.catch(function (err) {
+        if (attempt !== playAttempt || currentId !== id) return;
+        if (err && err.name === "NotAllowedError") { isPlaying = false; $("playBtn").textContent = "▶"; toast("点播放按钮开始播放"); return; }
+        handlePlayFailure(t, opts);
+      });
       isPlaying = true; $("playBtn").textContent = "⏸";
     }
     renderList(); renderBoards();
@@ -359,15 +406,53 @@
     playTrack(next.id, 0);
   }
   audio.addEventListener("ended", function () { stepTrack(1, true); });
-  audio.addEventListener("error", function () {
-    var t = currentId && registry[currentId];
-    if (!t || t.kind !== "online") return;
-    if (t.altUrl && audio.src !== t.altUrl) {
+  var failureGuard = {};
+  function handlePlayFailure(t, opts) {
+    opts = opts || {};
+    var guardKey = t.id + "|" + (opts.triedAltUrl ? 1 : 0) + "|" + (opts.triedAlt ? 1 : 0) + "|" + (opts.triedCross ? 1 : 0);
+    if (failureGuard[guardKey]) return;
+    failureGuard[guardKey] = true;
+    // 1) 同源备用直链（网易云 outer/url）
+    if (!opts.triedAltUrl && t.altUrl && audio.src !== t.altUrl) {
+      var attempt = ++playAttempt;
       audio.src = t.altUrl;
-      var p = audio.play(); if (p) p.catch(function () {});
+      var p = audio.play();
+      if (p) p.catch(function () { if (attempt === playAttempt && currentId === t.id) handlePlayFailure(t, { triedAltUrl: true, triedAlt: opts.triedAlt, triedCross: opts.triedCross }); });
       return;
     }
-    toast("该歌曲暂无可播放音源（可能需 VIP），换一首或换个音乐源");
+    // 2) 合并搜索时已配对的另一源同名版本
+    if (!opts.triedAlt && t.alt && registry[t.alt.id]) {
+      toast("原版需会员，已切换" + SOURCE_NAMES[t.alt.source] + "免费版");
+      playTrack(t.alt.id, 0, { triedAlt: true, triedCross: opts.triedCross });
+      return;
+    }
+    // 3) 跨源现搜同名同歌手免费版
+    if (!opts.triedCross && (t.source === "netease" || t.source === "kuwo")) {
+      var other = t.source === "netease" ? "kuwo" : "netease";
+      toast("原版需会员，正在找" + SOURCE_NAMES[other] + "免费版…");
+      apiSearch(t.title + " " + String(t.artist || "").split(/[/、,&+]/)[0], other).then(function (list) {
+        if (currentId !== t.id) return;
+        var k = normKey(t.title, t.artist);
+        var match = list.filter(function (x) { return normKey(x.title, x.artist) === k; })[0] || list[0];
+        if (match) {
+          toast("原版需会员，已切换" + SOURCE_NAMES[other] + "免费版");
+          playTrack(match.id, 0, { triedAlt: true, triedCross: true });
+        } else { playDeadEnd(t); }
+      }).catch(function () { if (currentId === t.id) playDeadEnd(t); });
+      return;
+    }
+    playDeadEnd(t);
+  }
+  function playDeadEnd(t) {
+    isPlaying = false; $("playBtn").textContent = "▶";
+    toast("《" + t.title + "》暂无免费音源（可能需 VIP），点下一首试试");
+  }
+  audio.addEventListener("error", function () {
+    var t = currentId && registry[currentId];
+    if (!t || t.kind !== "online" || !audio.src) return;
+    var o = { triedAlt: currentOpts.triedAlt, triedCross: currentOpts.triedCross,
+              triedAltUrl: currentOpts.triedAltUrl || !!(t.altUrl && audio.src === t.altUrl) };
+    handlePlayFailure(t, o);
   });
   audio.addEventListener("loadedmetadata", function () { $("durTime").textContent = fmt(audio.duration); });
   audio.addEventListener("timeupdate", tickProgress);
@@ -421,7 +506,7 @@
     list.forEach(function (t, i) {
       var li = document.createElement("li");
       li.className = "track" + (t.id === currentId ? " is-playing" : "");
-      var badge = t.source ? '<span class="badge">' + SOURCE_NAMES[t.source] + "</span>" : t.kind === "demo" ? '<span class="badge demo">示例</span>' : "";
+      var badge = t.source ? '<span class="badge">' + SOURCE_NAMES[t.source] + (t.alt ? "+" + SOURCE_NAMES[t.alt.source] : "") + "</span>" + (t.vip ? '<span class="badge vip">VIP</span>' : "") : t.kind === "demo" ? '<span class="badge demo">示例</span>' : "";
       li.innerHTML =
         (batchMode ? '<input type="checkbox" class="check" ' + (selected[t.id] ? "checked" : "") + ' aria-label="选择" />' : "") +
         ((view === "rank" || view === "recommend" || view === "recent") ? '<span class="rank">' + (i + 1) + "</span>" : "") +
@@ -482,7 +567,7 @@
       source = b.dataset.source;
       document.querySelectorAll(".src-btn[data-source]").forEach(function (x) { x.classList.toggle("is-active", x === b); });
       if (searchInput.value.trim()) doSearch();
-      else toast("已切换到" + SOURCE_NAMES[source] + "，搜一首试试");
+      else toast(source === "all" ? "已切换到全部来源（网易云+酷我合并搜）" : "已切换到" + SOURCE_NAMES[source] + "，搜一首试试");
     });
   });
   $("demoBtn").addEventListener("click", function () { loadView("demo"); });
